@@ -1,0 +1,8 @@
+{
+  "name": "Simulasi ASN — Tryout SKD CPNS & Psikotes",
+  "description": "Aplikasi simulasi ujian CAT SKD CPNS (TWK, TIU, TKP) dengan timer otomatis, pembahasan lengkap, serta paket psikotes interaktif termasuk tes Kraepelin, spasial, dan kepribadian kerja.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

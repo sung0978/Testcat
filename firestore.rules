@@ -1,0 +1,361 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email.lower() == 'sungdigit@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedEmail() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidTrack(track) {
+      return track is string && track in ['cpns', 'polri', 'tni'];
+    }
+
+    // Entity Validation Helpers (Synchronized with firebase-blueprint.json)
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.grantedBy is string && data.grantedBy.size() >= 3 && data.grantedBy.size() <= 150
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'whatsapp',
+          'targetTrack',
+          'licenseTier',
+          'licenseStatus',
+          'licenseDurationDays',
+          'licenseExpiresAt',
+          'licenseNote',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'whatsapp',
+          'targetTrack',
+          'licenseTier',
+          'licenseStatus',
+          'licenseDurationDays',
+          'licenseExpiresAt',
+          'licenseNote',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.whatsapp is string && data.whatsapp.size() <= 20
+        && isValidTrack(data.targetTrack)
+        && data.licenseTier is string && data.licenseTier in ['free', 'paid']
+        && data.licenseStatus is string && data.licenseStatus in ['active', 'revoked']
+        && data.licenseDurationDays is int && data.licenseDurationDays >= 0 && data.licenseDurationDays <= 3650
+        && (data.licenseExpiresAt == null || data.licenseExpiresAt is timestamp)
+        && data.licenseNote is string && data.licenseNote.size() <= 300
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLicenseRequest(data) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'userEmail',
+          'fullName',
+          'whatsapp',
+          'targetTrack',
+          'paymentMethod',
+          'amountIdr',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'userEmail',
+          'fullName',
+          'whatsapp',
+          'targetTrack',
+          'paymentMethod',
+          'scalevOrderId',
+          'amountIdr',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150
+        && data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 100
+        && data.whatsapp is string && data.whatsapp.size() >= 9 && data.whatsapp.size() <= 20
+        && isValidTrack(data.targetTrack)
+        && data.paymentMethod is string && data.paymentMethod in ['Scalev', 'QRIS', 'Virtual Account', 'E-Wallet']
+        && (!('scalevOrderId' in data) || (data.scalevOrderId is string && data.scalevOrderId.size() <= 80))
+        && data.amountIdr is int && data.amountIdr == 67000
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && data.adminNote is string && data.adminNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScalevSettings(data) {
+      return data.keys().hasAll([
+          'id',
+          'checkoutUrl',
+          'productName',
+          'adminWhatsapp',
+          'checkoutNote',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'checkoutUrl',
+          'productName',
+          'adminWhatsapp',
+          'checkoutNote',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.id == 'scalev'
+        && data.checkoutUrl is string && data.checkoutUrl.size() <= 500
+        && (data.checkoutUrl == '' || data.checkoutUrl.matches('^https?://.*$'))
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.adminWhatsapp is string && data.adminWhatsapp.size() <= 20
+        && data.checkoutNote is string && data.checkoutNote.size() <= 300
+        && data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 150
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLicenseGrant(data) {
+      return data.keys().hasAll([
+          'id',
+          'email',
+          'tier',
+          'status',
+          'durationDays',
+          'expiresAt',
+          'note',
+          'grantedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'email',
+          'tier',
+          'status',
+          'durationDays',
+          'expiresAt',
+          'note',
+          'grantedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.tier is string && data.tier in ['free', 'paid']
+        && data.status is string && data.status in ['active', 'revoked']
+        && data.durationDays is int && data.durationDays >= 0 && data.durationDays <= 3650
+        && (data.expiresAt == null || data.expiresAt is timestamp)
+        && data.note is string && data.note.size() <= 300
+        && data.grantedBy is string && data.grantedBy.size() >= 3 && data.grantedBy.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Admins Registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminRole(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // 2. User Accounts & License Entitlements (PII strictly protected)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedEmail()
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().email == request.auth.token.email.lower()
+            && incoming().licenseTier == 'free'
+            && incoming().licenseStatus == 'active'
+            && incoming().licenseDurationDays == 0
+            && incoming().licenseExpiresAt == null
+            && incoming().licenseNote == ''
+          )
+        );
+
+      allow update: if isVerifiedEmail()
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoURL',
+              'whatsapp',
+              'targetTrack',
+              'updatedBy',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 3. User Upgrade Activation Requests
+    match /licenseRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && (isAdmin() || (isVerifiedEmail() && existing().userId == request.auth.uid));
+
+      allow list: if isAdmin()
+        || (isVerifiedEmail() && resource.data.userId == request.auth.uid);
+
+      allow create: if isVerifiedEmail()
+        && isValidId(requestId)
+        && isValidLicenseRequest(incoming())
+        && incoming().id == requestId
+        && incoming().userId == request.auth.uid
+        && incoming().userEmail == request.auth.token.email.lower()
+        && incoming().status == 'pending'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidLicenseRequest(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().userEmail == existing().userEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // 4. Email-Keyed License Grants (Admin-issued, supports pre-approval)
+    match /licenseGrants/{grantId} {
+      allow get: if isValidId(grantId)
+        && (isAdmin() || (isVerifiedEmail() && existing().email == request.auth.token.email.lower()));
+
+      allow list: if isAdmin()
+        || (isVerifiedEmail() && resource.data.email == request.auth.token.email.lower());
+
+      allow create: if isAdmin()
+        && isValidId(grantId)
+        && isValidLicenseGrant(incoming())
+        && incoming().id == grantId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(grantId)
+        && isValidLicenseGrant(incoming())
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tier',
+          'status',
+          'durationDays',
+          'expiresAt',
+          'note',
+          'grantedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(grantId);
+    }
+
+    // 5. Payment / Scalev Checkout Configuration
+    match /appSettings/{settingsId} {
+      allow get: if isValidId(settingsId)
+        && settingsId == 'scalev'
+        && (isAdmin() || isVerifiedEmail());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(settingsId)
+        && isValidScalevSettings(incoming())
+        && incoming().id == settingsId
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

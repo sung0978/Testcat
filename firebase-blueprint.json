@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted administrator account granted permission to manage user licenses and approve activation requests.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Verified Google email address of the administrator."
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Email of the admin who granted this role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Google-authenticated Abdi Negara user account and license entitlement record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Verified Google email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User display name from Google profile or manual update."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional Google avatar URL."
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional WhatsApp contact number."
+        },
+        "targetTrack": {
+          "type": "string",
+          "enum": ["cpns", "polri", "tni"],
+          "description": "Selected primary exam track."
+        },
+        "licenseTier": {
+          "type": "string",
+          "enum": ["free", "paid"],
+          "description": "Account tier: free trial or paid 1-year license."
+        },
+        "licenseStatus": {
+          "type": "string",
+          "enum": ["active", "revoked"],
+          "description": "Operational license state."
+        },
+        "licenseDurationDays": {
+          "type": "integer",
+          "description": "Granted license duration in days (0 for free)."
+        },
+        "licenseExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp for paid licenses, or null."
+        },
+        "licenseNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Admin note regarding activation or license status."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Email of user or admin performing the last write."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last account update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "whatsapp",
+        "targetTrack",
+        "licenseTier",
+        "licenseStatus",
+        "licenseDurationDays",
+        "licenseExpiresAt",
+        "licenseNote",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LicenseRequest": {
+      "title": "LicenseRequest",
+      "description": "Activation request submitted by a Google-authenticated user for the Rp67.000 1-year plan.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique request document ID."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the requester."
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Verified Google email of the requester."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "description": "Applicant full name."
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "description": "Applicant active WhatsApp number."
+        },
+        "targetTrack": {
+          "type": "string",
+          "enum": ["cpns", "polri", "tni"],
+          "description": "Requested primary exam track."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Scalev", "QRIS", "Virtual Account", "E-Wallet"],
+          "description": "Selected payment channel."
+        },
+        "scalevOrderId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional Scalev order or invoice identifier submitted by buyer."
+        },
+        "amountIdr": {
+          "type": "integer",
+          "description": "Package fee in IDR (67000)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Admin review status."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Admin review remark."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of request creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "fullName",
+        "whatsapp",
+        "targetTrack",
+        "paymentMethod",
+        "amountIdr",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScalevSettings": {
+      "title": "ScalevSettings",
+      "description": "Admin-managed Scalev checkout URL and buyer instructions displayed in the upgrade modal.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Fixed identifier 'scalev'."
+        },
+        "checkoutUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Public Scalev checkout page URL for the Rp67.000 1-year package."
+        },
+        "productName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the Scalev product."
+        },
+        "adminWhatsapp": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional admin WhatsApp confirmation number."
+        },
+        "checkoutNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Guidance shown to buyers before opening Scalev checkout."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Admin email performing the last update."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "checkoutUrl",
+        "productName",
+        "adminWhatsapp",
+        "checkoutNote",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "LicenseGrant": {
+      "title": "LicenseGrant",
+      "description": "Admin-assigned paid license keyed by Google email address (supports pre-approval before first login).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique grant document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Lowercase target Google email address."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["free", "paid"],
+          "description": "Assigned license tier."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"],
+          "description": "Operational state of the grant."
+        },
+        "durationDays": {
+          "type": "integer",
+          "description": "License duration in days."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp or null."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Admin note."
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Email of administrator issuing the grant."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when grant was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest grant modification."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "tier",
+        "status",
+        "durationDays",
+        "expiresAt",
+        "note",
+        "grantedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Registry of administrator UIDs allowed to manage user licenses."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account profiles and license entitlements indexed by Firebase Auth UID."
+    },
+    "/licenseRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/LicenseRequest" },
+      "description": "Upgrade activation requests submitted by authenticated users for admin approval."
+    },
+    "/licenseGrants/{grantId}": {
+      "schema": { "$ref": "#/entities/LicenseGrant" },
+      "description": "Admin-issued license grants matched by verified Google email."
+    },
+    "/appSettings/{settingsId}": {
+      "schema": { "$ref": "#/entities/ScalevSettings" },
+      "description": "Application payment configuration including admin-managed Scalev checkout URL."
+    }
+  }
+}
