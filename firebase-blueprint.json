@@ -238,8 +238,13 @@
         },
         "adminWhatsapp": {
           "type": "string",
-          "maxLength": 20,
-          "description": "Optional admin WhatsApp confirmation number."
+          "maxLength": 150,
+          "description": "Optional admin WhatsApp contact number or wa.me link."
+        },
+        "adminTelegram": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Optional admin Telegram username or t.me link."
         },
         "checkoutNote": {
           "type": "string",

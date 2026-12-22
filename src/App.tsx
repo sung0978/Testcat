@@ -1,4 +1,5 @@
 import type { User } from 'firebase/auth';
+import { MessageCircle, Send } from 'lucide-react';
 import { type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { LandingPage } from './components/LandingPage';
 import type { AppView } from './components/Navbar';
@@ -17,7 +18,12 @@ import {
   SKDQuestion,
   UserAccountRecord,
 } from './types/exam';
-import { DEFAULT_SCALEV_SETTINGS, isLicenseActiveAndPaid } from './utils/licenseEntitlement';
+import {
+  buildTelegramUrl,
+  buildWhatsappUrl,
+  DEFAULT_SCALEV_SETTINGS,
+  isLicenseActiveAndPaid,
+} from './utils/licenseEntitlement';
 import {
   clearAllHistory,
   loadKecermatanHistory,
@@ -582,7 +588,7 @@ export default function App() {
                 onClick={goToLandingPage}
                 className="text-lg sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0"
               >
-                Abdi <span className="text-[#F2C363]">Negara</span>
+                Win <span className="text-[#F2C363]">Seleksi</span>
               </button>
               <button
                 type="button"
@@ -720,17 +726,53 @@ export default function App() {
           </div>
 
           <footer className="border-t border-[#DDD5C7] bg-[#EAE4D7] mt-10">
-            <div className="w-full px-4 sm:px-6 lg:px-10 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#59493D] text-center sm:text-left">
+            <div className="w-full px-4 sm:px-6 lg:px-10 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#59493D] text-center sm:text-left">
               <span className="font-semibold text-[#3A261B]">
                 Win Seleksi · Ruang Aplikasi CAT &amp; Psikotes CPNS, Polri &amp; TNI
               </span>
-              <button
-                type="button"
-                onClick={goToLandingPage}
-                className="font-semibold text-[#9A6408] hover:underline"
-              >
-                Lihat Halaman Utama &amp; Info Paket
-              </button>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                {(() => {
+                  const footerWaUrl = buildWhatsappUrl(
+                    scalevSettings.adminWhatsapp,
+                    `Halo Admin Win Seleksi, saya butuh bantuan untuk akun: ${firebaseUser.email ?? '-'}`
+                  );
+                  const footerTgUrl = buildTelegramUrl(scalevSettings.adminTelegram);
+                  return (
+                    <>
+                      {footerWaUrl && (
+                        <a
+                          href={footerWaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>WhatsApp Admin</span>
+                        </a>
+                      )}
+                      {footerTgUrl && (
+                        <a
+                          href={footerTgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg transition-colors"
+                        >
+                          <Send className="w-3.5 h-3.5 shrink-0" />
+                          <span>Telegram Admin</span>
+                        </a>
+                      )}
+                    </>
+                  );
+                })()}
+                <button
+                  type="button"
+                  onClick={goToLandingPage}
+                  className="font-semibold text-[#9A6408] hover:underline px-1"
+                >
+                  Lihat Halaman Utama &amp; Info Paket
+                </button>
+              </div>
             </div>
           </footer>
         </div>

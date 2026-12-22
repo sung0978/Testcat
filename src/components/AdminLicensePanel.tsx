@@ -8,13 +8,16 @@ import {
   ExternalLink,
   KeyRound,
   MailPlus,
+  MessageCircle,
   Search,
+  Send,
   Shield,
   Trash2,
   UserCheck,
   Users,
   XCircle,
 } from 'lucide-react';
+import { buildTelegramUrl, buildWhatsappUrl } from '../utils/licenseEntitlement';
 import {
   adminCreateOrUpdateEmailGrant,
   adminDeleteEmailGrant,
@@ -83,10 +86,11 @@ export function AdminLicensePanel({
   const [grantNote, setGrantNote] = useState('');
   const [grantError, setGrantError] = useState<string | null>(null);
 
-  // Scalev Settings Form State
+  // Scalev & Contact Person Settings Form State
   const [scalevUrl, setScalevUrl] = useState(scalevSettings.checkoutUrl);
   const [scalevProductName, setScalevProductName] = useState(scalevSettings.productName);
   const [scalevAdminWa, setScalevAdminWa] = useState(scalevSettings.adminWhatsapp);
+  const [scalevAdminTelegram, setScalevAdminTelegram] = useState(scalevSettings.adminTelegram);
   const [scalevCheckoutNote, setScalevCheckoutNote] = useState(scalevSettings.checkoutNote);
   const [scalevError, setScalevError] = useState<string | null>(null);
 
@@ -99,8 +103,10 @@ export function AdminLicensePanel({
     setScalevUrl(scalevSettings.checkoutUrl);
     setScalevProductName(scalevSettings.productName);
     setScalevAdminWa(scalevSettings.adminWhatsapp);
+    setScalevAdminTelegram(scalevSettings.adminTelegram);
     setScalevCheckoutNote(scalevSettings.checkoutNote);
   }, [
+    scalevSettings.adminTelegram,
     scalevSettings.adminWhatsapp,
     scalevSettings.checkoutNote,
     scalevSettings.checkoutUrl,
@@ -214,12 +220,23 @@ export function AdminLicensePanel({
   const handleSaveScalevSettings = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedUrl = scalevUrl.trim();
+    const trimmedWa = scalevAdminWa.trim();
+    const trimmedTg = scalevAdminTelegram.trim();
+
     if (trimmedUrl && !/^https?:\/\/.+/i.test(trimmedUrl)) {
       setScalevError('Link Checkout Scalev harus diawali dengan https:// atau http://');
       return;
     }
     if (!scalevProductName.trim()) {
       setScalevError('Nama produk atau paket di Scalev tidak boleh kosong.');
+      return;
+    }
+    if (trimmedWa && !buildWhatsappUrl(trimmedWa)) {
+      setScalevError('WhatsApp admin tidak valid. Isi nomor (contoh: 0812xxxxxxxx) atau link https://wa.me/...');
+      return;
+    }
+    if (trimmedTg && !buildTelegramUrl(trimmedTg)) {
+      setScalevError('Telegram admin tidak valid. Isi @username atau link https://t.me/...');
       return;
     }
 
@@ -229,13 +246,14 @@ export function AdminLicensePanel({
       await adminSaveScalevSettings({
         checkoutUrl: trimmedUrl,
         productName: scalevProductName.trim(),
-        adminWhatsapp: scalevAdminWa.trim(),
+        adminWhatsapp: trimmedWa,
+        adminTelegram: trimmedTg,
         checkoutNote: scalevCheckoutNote.trim(),
         adminEmail: currentAdminEmail,
       });
-      showTempFeedback('Pengaturan Link Checkout Scalev berhasil disimpan dan langsung aktif di modal pembayaran.');
+      showTempFeedback('Pengaturan Scalev & kontak WhatsApp / Telegram admin berhasil disimpan.');
     } catch (err) {
-      setScalevError(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan Scalev.');
+      setScalevError(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan Scalev & kontak.');
     } finally {
       setBusyId(null);
     }
@@ -482,7 +500,7 @@ export function AdminLicensePanel({
           }`}
         >
           <CreditCard className="w-3.5 h-3.5" />
-          <span>Pengaturan Scalev</span>
+          <span>Scalev &amp; Kontak</span>
         </button>
       </div>
 
@@ -1026,42 +1044,48 @@ export function AdminLicensePanel({
         </div>
       )}
 
-      {/* TAB 4: SCALEV CHECKOUT SETTINGS */}
-      {activeTab === 'scalev' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <section className="lg:col-span-7 bg-white border border-[#DDD5C7] rounded-2xl p-5 sm:p-6 space-y-5">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#3A261B] text-[#F2C363] flex items-center justify-center shrink-0">
-                <CreditCard className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-[#241811]">Pengaturan Pembayaran Scalev</h2>
-                <p className="text-xs text-[#6B5A4D]">
-                  Tempelkan link halaman checkout produk Win Seleksi dari dashboard Scalev Anda agar peserta dapat langsung membayar melalui modal aktivasi.
-                </p>
-              </div>
-            </div>
+      {/* TAB 4: SCALEV CHECKOUT & CONTACT PERSON SETTINGS */}
+      {activeTab === 'scalev' && (() => {
+        const previewWaUrl = buildWhatsappUrl(
+          scalevSettings.adminWhatsapp,
+          'Halo Admin Win Seleksi, saya ingin konfirmasi pembayaran Paket 1 Tahun.'
+        );
+        const previewTgUrl = buildTelegramUrl(scalevSettings.adminTelegram);
 
-            <form onSubmit={handleSaveScalevSettings} className="space-y-4">
-              <div className="space-y-1">
-                <label htmlFor="scalev-checkout-url" className="block text-xs font-semibold text-[#241811]">
-                  Link Halaman Checkout Scalev (URL)
-                </label>
-                <input
-                  id="scalev-checkout-url"
-                  type="url"
-                  value={scalevUrl}
-                  onChange={(e) => setScalevUrl(e.target.value)}
-                  placeholder="https://tokoanda.scalev.id/win-seleksi-1tahun"
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FAF8F4] border border-[#D8CEBC] rounded-xl focus:outline-none focus:border-[#3A261B]"
-                />
-                <p className="text-[11px] text-[#6B5A4D]">
-                  Kosongkan sementara jika ingin menyembunyikan tombol checkout Scalev. Jika diisi, wajib diawali{' '}
-                  <span className="font-mono">https://</span>.
-                </p>
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section className="lg:col-span-7 bg-white border border-[#DDD5C7] rounded-2xl p-5 sm:p-6 space-y-5">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#3A261B] text-[#F2C363] flex items-center justify-center shrink-0">
+                  <CreditCard className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-[#241811]">Pembayaran Scalev &amp; Kontak Admin</h2>
+                  <p className="text-xs text-[#6B5A4D]">
+                    Atur link checkout Scalev serta kontak WhatsApp &amp; Telegram yang tampil di aplikasi agar peserta mudah mengirim konfirmasi dan bertanya.
+                  </p>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <form onSubmit={handleSaveScalevSettings} className="space-y-4">
+                <div className="space-y-1">
+                  <label htmlFor="scalev-checkout-url" className="block text-xs font-semibold text-[#241811]">
+                    Link Halaman Checkout Scalev (URL)
+                  </label>
+                  <input
+                    id="scalev-checkout-url"
+                    type="url"
+                    value={scalevUrl}
+                    onChange={(e) => setScalevUrl(e.target.value)}
+                    placeholder="https://tokoanda.scalev.id/win-seleksi-1tahun"
+                    className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FAF8F4] border border-[#D8CEBC] rounded-xl focus:outline-none focus:border-[#3A261B]"
+                  />
+                  <p className="text-[11px] text-[#6B5A4D]">
+                    Kosongkan sementara jika ingin menyembunyikan tombol checkout Scalev. Jika diisi, wajib diawali{' '}
+                    <span className="font-mono">https://</span>.
+                  </p>
+                </div>
+
                 <div className="space-y-1">
                   <label htmlFor="scalev-product-name" className="block text-xs font-semibold text-[#241811]">
                     Nama Produk / Paket di Scalev
@@ -1077,97 +1101,152 @@ export function AdminLicensePanel({
                   />
                 </div>
 
+                <div className="pt-2 border-t border-[#EAE3D5] space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#9A6408]">
+                    Contact Person Admin (Tampil di Aplikasi &amp; Modal Pembayaran)
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="scalev-admin-wa" className="block text-xs font-semibold text-[#241811]">
+                        WhatsApp Admin (Nomor / Link wa.me)
+                      </label>
+                      <input
+                        id="scalev-admin-wa"
+                        type="text"
+                        maxLength={150}
+                        value={scalevAdminWa}
+                        onChange={(e) => setScalevAdminWa(e.target.value)}
+                        placeholder="0812xxxxxxxx atau https://wa.me/62812..."
+                        className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FAF8F4] border border-[#D8CEBC] rounded-xl focus:outline-none focus:border-[#3A261B] font-mono"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="scalev-admin-tg" className="block text-xs font-semibold text-[#241811]">
+                        Telegram Admin (@username / Link t.me)
+                      </label>
+                      <input
+                        id="scalev-admin-tg"
+                        type="text"
+                        maxLength={150}
+                        value={scalevAdminTelegram}
+                        onChange={(e) => setScalevAdminTelegram(e.target.value)}
+                        placeholder="@adminwinseleksi atau https://t.me/..."
+                        className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FAF8F4] border border-[#D8CEBC] rounded-xl focus:outline-none focus:border-[#3A261B] font-mono"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[#6B5A4D]">
+                    Kosongkan salah satu jika tidak digunakan. Nomor WA berawalan <span className="font-mono">08...</span> akan otomatis diubah ke link <span className="font-mono">https://wa.me/628...</span>.
+                  </p>
+                </div>
+
                 <div className="space-y-1">
-                  <label htmlFor="scalev-admin-wa" className="block text-xs font-semibold text-[#241811]">
-                    WhatsApp Konfirmasi Admin (Opsional)
+                  <label htmlFor="scalev-checkout-note" className="block text-xs font-semibold text-[#241811]">
+                    Catatan Instruksi Checkout untuk Peserta
                   </label>
-                  <input
-                    id="scalev-admin-wa"
-                    type="tel"
-                    maxLength={20}
-                    value={scalevAdminWa}
-                    onChange={(e) => setScalevAdminWa(e.target.value)}
-                    placeholder="0812xxxxxxxx"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#FAF8F4] border border-[#D8CEBC] rounded-xl focus:outline-none focus:border-[#3A261B] font-mono"
+                  <textarea
+                    id="scalev-checkout-note"
+                    rows={3}
+                    maxLength={300}
+                    value={scalevCheckoutNote}
+                    onChange={(e) => setScalevCheckoutNote(e.target.value)}
+                    placeholder="Wajib gunakan email Akun Google yang sama saat mengisi formulir checkout Scalev, lalu kembali ke halaman ini untuk mengirim konfirmasi."
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8CEBC] rounded-xl focus:outline-none focus:border-[#3A261B]"
                   />
                 </div>
-              </div>
 
-              <div className="space-y-1">
-                <label htmlFor="scalev-checkout-note" className="block text-xs font-semibold text-[#241811]">
-                  Catatan Instruksi Checkout untuk Peserta
-                </label>
-                <textarea
-                  id="scalev-checkout-note"
-                  rows={3}
-                  maxLength={300}
-                  value={scalevCheckoutNote}
-                  onChange={(e) => setScalevCheckoutNote(e.target.value)}
-                  placeholder="Wajib gunakan email Akun Google yang sama saat mengisi formulir checkout Scalev agar verifikasi lisensi berjalan cepat."
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#FAF8F4] border border-[#D8CEBC] rounded-xl focus:outline-none focus:border-[#3A261B]"
-                />
-              </div>
+                {scalevError && <p className="text-xs font-semibold text-rose-700">{scalevError}</p>}
 
-              {scalevError && <p className="text-xs font-semibold text-rose-700">{scalevError}</p>}
-
-              <button
-                type="submit"
-                disabled={busyId === 'scalev_form'}
-                className="min-h-[46px] inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-[#241811] bg-[#E0A73A] hover:bg-[#EBB64E] disabled:opacity-50 rounded-xl"
-              >
-                <Check className="w-4 h-4" />
-                <span>{busyId === 'scalev_form' ? 'Menyimpan...' : 'Simpan Pengaturan Scalev'}</span>
-              </button>
-            </form>
-          </section>
-
-          <section className="lg:col-span-5 bg-white border border-[#DDD5C7] rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#9A6408]">
-                Status Integrasi Checkout
-              </p>
-              <h3 className="text-lg font-bold text-[#241811]">
-                {scalevSettings.checkoutUrl.trim() ? 'Link Scalev Aktif' : 'Link Scalev Belum Diatur'}
-              </h3>
-              <p className="text-xs text-[#6B5A4D]">
-                {scalevSettings.checkoutUrl.trim()
-                  ? 'Peserta akan melihat tombol checkout langsung menuju halaman Scalev pada langkah pertama pembayaran.'
-                  : 'Isi Link Halaman Checkout Scalev di sebelah kiri agar tombol pembayaran Scalev muncul bagi peserta.'}
-              </p>
-            </div>
-
-            {scalevSettings.checkoutUrl.trim() && (
-              <div className="p-4 bg-[#FAF4E8] border border-[#E6D5B1] rounded-xl space-y-2.5">
-                <p className="text-xs font-semibold text-[#241811]">{scalevSettings.productName}</p>
-                <p className="text-xs font-mono text-[#55463B] break-all">{scalevSettings.checkoutUrl}</p>
-                <a
-                  href={scalevSettings.checkoutUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-[#3A261B] hover:bg-[#4F3527] rounded-lg"
+                <button
+                  type="submit"
+                  disabled={busyId === 'scalev_form'}
+                  className="min-h-[46px] inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-[#241811] bg-[#E0A73A] hover:bg-[#EBB64E] disabled:opacity-50 rounded-xl"
                 >
-                  <span>Uji Buka Link Checkout Scalev</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[#F2C363]" />
-                </a>
-              </div>
-            )}
+                  <Check className="w-4 h-4" />
+                  <span>{busyId === 'scalev_form' ? 'Menyimpan...' : 'Simpan Pengaturan & Kontak'}</span>
+                </button>
+              </form>
+            </section>
 
-            <div className="p-4 bg-[#F8F6F1] border border-[#E5DEC9] rounded-xl space-y-2 text-xs text-[#55463B]">
-              <p className="font-bold text-[#241811]">Alur Verifikasi Pesanan Scalev</p>
-              <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
-                <li>Peserta menyalin email Google-nya lalu membuka Link Checkout Scalev untuk membayar Rp67.000.</li>
-                <li>Setelah bayar, peserta memasukkan nomor WhatsApp dan <strong>ID Pesanan Scalev</strong> di modal aplikasi.</li>
-                <li>Admin mencocokkan ID Pesanan pada tab <strong>Permintaan Aktivasi</strong> lalu klik <strong>Setujui 1 Tahun (365 Hr)</strong>.</li>
-              </ol>
-              {scalevSettings.updatedBy && (
-                <p className="pt-2 border-t border-[#E5DEC9] text-[11px] text-[#6B5A4D]">
-                  Terakhir diperbarui oleh <strong>{scalevSettings.updatedBy}</strong> ({formatDateId(scalevSettings.updatedAt)})
+            <section className="lg:col-span-5 bg-white border border-[#DDD5C7] rounded-2xl p-5 sm:p-6 space-y-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#9A6408]">
+                  Status Integrasi &amp; Kontak
                 </p>
+                <h3 className="text-lg font-bold text-[#241811]">
+                  {scalevSettings.checkoutUrl.trim() ? 'Link Scalev Aktif' : 'Link Scalev Belum Diatur'}
+                </h3>
+                <p className="text-xs text-[#6B5A4D]">
+                  {scalevSettings.checkoutUrl.trim()
+                    ? 'Peserta melihat tombol checkout Scalev serta tombol kontak admin yang sudah diisi.'
+                    : 'Isi Link Halaman Checkout Scalev di sebelah kiri agar tombol pembayaran Scalev muncul bagi peserta.'}
+                </p>
+              </div>
+
+              {scalevSettings.checkoutUrl.trim() && (
+                <div className="p-4 bg-[#FAF4E8] border border-[#E6D5B1] rounded-xl space-y-2.5">
+                  <p className="text-xs font-semibold text-[#241811]">{scalevSettings.productName}</p>
+                  <p className="text-xs font-mono text-[#55463B] break-all">{scalevSettings.checkoutUrl}</p>
+                  <a
+                    href={scalevSettings.checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-[#3A261B] hover:bg-[#4F3527] rounded-lg"
+                  >
+                    <span>Uji Buka Link Checkout Scalev</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-[#F2C363]" />
+                  </a>
+                </div>
               )}
-            </div>
-          </section>
-        </div>
-      )}
+
+              {(previewWaUrl || previewTgUrl) && (
+                <div className="p-4 bg-[#F8F6F1] border border-[#E5DEC9] rounded-xl space-y-2.5">
+                  <p className="text-xs font-bold text-[#241811]">Pratinjau Tombol Contact Person</p>
+                  <div className="flex flex-wrap gap-2">
+                    {previewWaUrl && (
+                      <a
+                        href={previewWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>Tes WhatsApp</span>
+                      </a>
+                    )}
+                    {previewTgUrl && (
+                      <a
+                        href={previewTgUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Tes Telegram</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-4 bg-[#F8F6F1] border border-[#E5DEC9] rounded-xl space-y-2 text-xs text-[#55463B]">
+                <p className="font-bold text-[#241811]">Alur Verifikasi Pesanan Scalev</p>
+                <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
+                  <li>Peserta menyalin email Google-nya lalu membuka Link Checkout Scalev untuk membayar Rp67.000.</li>
+                  <li>Setelah bayar, peserta <strong>wajib kembali ke jendela aplikasi</strong> dan klik <strong>Kirim Konfirmasi Pemesanan</strong> (atau hubungi WA / Telegram admin).</li>
+                  <li>Admin memeriksa pesanan lalu menyetujui di tab <strong>Permintaan Aktivasi</strong> — atau mengaktifkan manual di tab <strong>Lisensi Email &amp; Admin</strong>.</li>
+                </ol>
+                {scalevSettings.updatedBy && (
+                  <p className="pt-2 border-t border-[#E5DEC9] text-[11px] text-[#6B5A4D]">
+                    Terakhir diperbarui oleh <strong>{scalevSettings.updatedBy}</strong> ({formatDateId(scalevSettings.updatedAt)})
+                  </p>
+                )}
+              </div>
+            </section>
+          </div>
+        );
+      })()}
     </main>
   );
 }

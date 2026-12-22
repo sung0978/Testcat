@@ -1,7 +1,31 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { type User } from 'firebase/auth';
-import { ArrowRight, Check, CheckCircle2, Clock, Copy, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  ExternalLink,
+  MessageCircle,
+  Send,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { ExamTrack, LicenseRequestRecord, PaymentMethod, ScalevSettingsRecord } from '../types/exam';
+import { buildSafeExternalUrl, buildTelegramUrl, buildWhatsappUrl } from '../utils/licenseEntitlement';
+
+function formatSubmitError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const lower = raw.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return 'Akses ditolak. Pastikan Anda login dengan Akun Google terverifikasi lalu coba kembali.';
+  }
+  if (lower.includes('network') || lower.includes('offline') || lower.includes('unavailable')) {
+    return 'Koneksi ke server sedang terganggu. Periksa jaringan internet Anda lalu coba lagi.';
+  }
+  return 'Gagal mengirim konfirmasi pembayaran. Silakan coba kembali atau hubungi Admin lewat WhatsApp/Telegram.';
+}
 
 interface MembershipModalProps {
   isOpen: boolean;
@@ -42,7 +66,8 @@ export function MembershipModal({
   onAdminSelfActivate,
   onStartFullSimulation,
 }: MembershipModalProps) {
-  const hasScalevCheckout = Boolean(scalevSettings.checkoutUrl.trim());
+  const safeCheckoutUrl = buildSafeExternalUrl(scalevSettings.checkoutUrl);
+  const hasScalevCheckout = Boolean(safeCheckoutUrl);
 
   const [formName, setFormName] = useState(firebaseUser?.displayName ?? '');
   const [formWhatsapp, setFormWhatsapp] = useState('');
@@ -50,6 +75,13 @@ export function MembershipModal({
   const [submitting, setSubmitting] = useState(false);
   const [submittedNotice, setSubmittedNotice] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const waConfirmMessage = `Halo Admin Win Seleksi, saya ingin konfirmasi pembayaran Paket 1 Tahun (Rp67.000).\nEmail Google: ${
+    firebaseUser?.email ?? '-'
+  }${formWhatsapp.trim() ? `\nWhatsApp: ${formWhatsapp.trim()}` : ''}`;
+  const adminWaUrl = buildWhatsappUrl(scalevSettings.adminWhatsapp, waConfirmMessage);
+  const adminTgUrl = buildTelegramUrl(scalevSettings.adminTelegram);
+  const hasAdminContact = Boolean(adminWaUrl || adminTgUrl);
 
   useEffect(() => {
     if (isOpen) {
@@ -96,7 +128,7 @@ export function MembershipModal({
       });
       setSubmittedNotice(true);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal mengirim konfirmasi pembayaran.');
+      setFormError(formatSubmitError(err));
     } finally {
       setSubmitting(false);
     }
@@ -205,6 +237,38 @@ export function MembershipModal({
                 </p>
               </div>
 
+              {hasAdminContact && (
+                <div className="p-4 bg-[#F8F6F1] border border-[#DDD5C7] rounded-xl space-y-2.5">
+                  <p className="text-xs font-bold text-[#241811]">
+                    Ingin verifikasi lebih cepat? Hubungi Admin &amp; kirim bukti pembayaran:
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    {adminWaUrl && (
+                      <a
+                        href={adminWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[42px] flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl transition-colors"
+                      >
+                        <MessageCircle className="w-4 h-4 shrink-0" />
+                        <span>Konfirmasi via WhatsApp</span>
+                      </a>
+                    )}
+                    {adminTgUrl && (
+                      <a
+                        href={adminTgUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[42px] flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl transition-colors"
+                      >
+                        <Send className="w-4 h-4 shrink-0" />
+                        <span>Hubungi via Telegram</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {formError && (
                 <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                   {formError}
@@ -267,7 +331,7 @@ export function MembershipModal({
                   </div>
 
                   <a
-                    href={scalevSettings.checkoutUrl}
+                    href={safeCheckoutUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-[#241811] bg-[#E0A73A] hover:bg-[#EBB64E] rounded-xl transition-colors"
@@ -275,6 +339,10 @@ export function MembershipModal({
                     <span>Bayar di Halaman Scalev</span>
                     <ExternalLink className="w-4 h-4" />
                   </a>
+
+                  <p className="text-[11px] font-semibold text-[#7A3F06] bg-[#FFF8E7] border border-[#E6C97F] rounded-lg px-3 py-2 leading-relaxed">
+                    Penting: Setelah selesai membayar di Scalev, <strong>kembali ke jendela ini</strong> lalu isi Nama &amp; WhatsApp dan klik <strong>Kirim Konfirmasi Pemesanan</strong> agar masuk ke antrean aktivasi admin.
+                  </p>
                 </div>
               ) : (
                 <div className="p-3.5 bg-[#FAF4E8] border border-[#DFC79A] rounded-xl flex items-center justify-between gap-3 tabular-nums">
@@ -365,6 +433,38 @@ export function MembershipModal({
                 </span>
                 <ArrowRight className="w-4 h-4 text-[#F2C363]" />
               </button>
+
+              {hasAdminContact && (
+                <div className="pt-2 border-t border-[#EAE3D5] space-y-2">
+                  <p className="text-[11px] font-semibold text-[#55463B] text-center">
+                    Butuh bantuan atau konfirmasi manual? Hubungi Admin:
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    {adminWaUrl && (
+                      <a
+                        href={adminWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors"
+                      >
+                        <MessageCircle className="w-4 h-4 shrink-0" />
+                        <span>WhatsApp Admin</span>
+                      </a>
+                    )}
+                    {adminTgUrl && (
+                      <a
+                        href={adminTgUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors"
+                      >
+                        <Send className="w-4 h-4 shrink-0" />
+                        <span>Telegram Admin</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {isAdmin && (
                 <button

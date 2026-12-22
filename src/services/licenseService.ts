@@ -111,6 +111,7 @@ function mapScalevSettingsDoc(data: DocumentData): ScalevSettingsRecord {
         ? data.productName
         : DEFAULT_SCALEV_SETTINGS.productName,
     adminWhatsapp: typeof data.adminWhatsapp === 'string' ? data.adminWhatsapp : '',
+    adminTelegram: typeof data.adminTelegram === 'string' ? data.adminTelegram : '',
     checkoutNote:
       typeof data.checkoutNote === 'string' ? data.checkoutNote : DEFAULT_SCALEV_SETTINGS.checkoutNote,
     updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : '',
@@ -320,6 +321,10 @@ export async function submitLicenseRequest(params: {
   const safeOrderId = sanitizeString(scalevOrderId, 80);
   const requestId = toSafeId(`req_${user.uid.slice(0, 12)}_${Date.now()}`);
   const reqPath = `licenseRequests/${requestId}`;
+
+  // Ensure the user profile document exists before batch-updating it
+  // so brand-new accounts submitting immediately never fail with "No document to update".
+  await ensureUserAccount(user, targetTrack);
 
   const batch = writeBatch(db);
   batch.set(doc(db, 'licenseRequests', requestId), {
@@ -717,6 +722,7 @@ export async function adminSaveScalevSettings(params: {
   checkoutUrl: string;
   productName: string;
   adminWhatsapp: string;
+  adminTelegram: string;
   checkoutNote: string;
   adminEmail: string;
 }): Promise<void> {
@@ -725,7 +731,8 @@ export async function adminSaveScalevSettings(params: {
     id: 'scalev',
     checkoutUrl: sanitizeString(params.checkoutUrl, 500),
     productName: sanitizeString(params.productName || DEFAULT_SCALEV_SETTINGS.productName, 120),
-    adminWhatsapp: sanitizeString(params.adminWhatsapp, 20),
+    adminWhatsapp: sanitizeString(params.adminWhatsapp, 150),
+    adminTelegram: sanitizeString(params.adminTelegram, 150),
     checkoutNote: sanitizeString(params.checkoutNote, 300),
     updatedBy: sanitizeString(params.adminEmail.toLowerCase(), 150),
     updatedAt: serverTimestamp(),

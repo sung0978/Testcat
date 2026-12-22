@@ -164,6 +164,7 @@ service cloud.firestore {
           'checkoutUrl',
           'productName',
           'adminWhatsapp',
+          'adminTelegram',
           'checkoutNote',
           'updatedBy',
           'updatedAt'
@@ -172,7 +173,21 @@ service cloud.firestore {
         && data.checkoutUrl is string && data.checkoutUrl.size() <= 500
         && (data.checkoutUrl == '' || data.checkoutUrl.matches('^https?://.*$'))
         && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
-        && data.adminWhatsapp is string && data.adminWhatsapp.size() <= 20
+        && data.adminWhatsapp is string && data.adminWhatsapp.size() <= 150
+        && (
+          data.adminWhatsapp == ''
+          || data.adminWhatsapp.matches('^https?://.*$')
+          || data.adminWhatsapp.matches('^[0-9+\\-\\s()]{6,25}$')
+        )
+        && (!('adminTelegram' in data) || (
+          data.adminTelegram is string
+          && data.adminTelegram.size() <= 150
+          && (
+            data.adminTelegram == ''
+            || data.adminTelegram.matches('^https?://.*$')
+            || data.adminTelegram.matches('^@?[a-zA-Z0-9_]{3,64}$')
+          )
+        ))
         && data.checkoutNote is string && data.checkoutNote.size() <= 300
         && data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 150
         && data.updatedAt is timestamp;

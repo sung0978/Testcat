@@ -158,6 +158,7 @@ export interface ScalevSettingsRecord {
   checkoutUrl: string;
   productName: string;
   adminWhatsapp: string;
+  adminTelegram: string;
   checkoutNote: string;
   updatedBy: string;
   updatedAt: Date | null;
