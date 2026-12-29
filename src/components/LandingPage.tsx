@@ -782,7 +782,7 @@ export function LandingPage({
                 <ul className="space-y-2.5 text-xs text-[#E7DEC9]">
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-[#F2C363] shrink-0 mt-0.5" />
-                    <span>Simulasi CAT bertimer (15 soal CPNS / 20 soal Polri &amp; TNI)</span>
+                    <span>Simulasi CAT bertimer hingga 30 soal (CPNS, Polri &amp; TNI)</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-[#F2C363] shrink-0 mt-0.5" />

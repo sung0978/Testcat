@@ -415,7 +415,15 @@ export default function App() {
       void import('./data/cpnsQuestions')
         .then(({ CPNS_QUESTIONS }) => {
           let filteredQuestions: SKDQuestion[] = [];
-          if (pkg.perCategoryLimit && pkg.perCategoryLimit > 0) {
+          if (pkg.perCategoryLimits) {
+            pkg.categories.forEach((cat) => {
+              const catLimit = pkg.perCategoryLimits?.[cat];
+              if (catLimit && catLimit > 0) {
+                const slice = CPNS_QUESTIONS.filter((q) => q.category === cat).slice(0, catLimit);
+                filteredQuestions.push(...slice);
+              }
+            });
+          } else if (pkg.perCategoryLimit && pkg.perCategoryLimit > 0) {
             pkg.categories.forEach((cat) => {
               const slice = CPNS_QUESTIONS.filter((q) => q.category === cat).slice(0, pkg.perCategoryLimit);
               filteredQuestions.push(...slice);

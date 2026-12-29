@@ -73,6 +73,7 @@ export interface ExamPackage {
   passingGrades: Partial<Record<SKDCategory, number>>;
   isFreeTrial?: boolean;
   perCategoryLimit?: number;
+  perCategoryLimits?: Partial<Record<SKDCategory, number>>;
 }
 
 export interface CategoryBreakdown {

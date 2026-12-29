@@ -76,7 +76,7 @@ export function GoogleAuthGate({
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-[#9A6408] shrink-0 mt-0.5" />
-                  <span>Uji Coba CAT bertimer CPNS (15 soal), Polri &amp; TNI (20 soal)</span>
+                  <span>Uji Coba CAT bertimer hingga 30 soal (CPNS, Polri &amp; TNI)</span>
                 </li>
                 <li className="flex items-start gap-2 text-[#6B5A4D]">
                   <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
