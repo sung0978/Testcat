@@ -22,6 +22,7 @@ import {
 } from '../data/examCatalog';
 import { type User } from 'firebase/auth';
 import { ExamTrack } from '../types/exam';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const HERO_IMAGE_SRC = '/src/assets/images/abdi_negara_heroes_1797228621484.jpg';
 const EXAM_SESSION_IMAGE_SRC = '/src/assets/images/cat_exam_session_fixed_1797249281122.jpg';
@@ -111,6 +112,9 @@ export function LandingPage({
 
           {/* Zone 3: 1 primary CTA into the Application Workspace */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="hidden sm:inline-flex">
+              <PWAInstallButton />
+            </div>
             <button
               type="button"
               onClick={() => onEnterApp(activeTrack)}
@@ -164,6 +168,9 @@ export function LandingPage({
             >
               Paket Rp67.000
             </button>
+            <div className="pt-2 border-t border-[#533829]">
+              <PWAInstallButton variant="drawer" />
+            </div>
           </nav>
         )}
       </header>

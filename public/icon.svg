@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#3A261B"/>
+  <rect x="28" y="28" width="456" height="456" rx="74" fill="none" stroke="#E0A73A" stroke-opacity="0.32" stroke-width="6"/>
+  <!-- Shield Crest -->
+  <path d="M256 96 L388 144 V252 C388 338 330 398 256 426 C182 398 124 338 124 252 V144 Z" fill="#2A1B13" stroke="#E0A73A" stroke-width="16" stroke-linejoin="round"/>
+  <!-- Gold W Monogram inside Shield -->
+  <path d="M174 202 L208 314 L256 226 L304 314 L338 202" fill="none" stroke="#F2C363" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Small top star accent -->
+  <polygon points="256,138 265,160 289,160 270,174 277,196 256,182 235,196 242,174 223,160 247,160" fill="#E0A73A"/>
+</svg>

@@ -3,6 +3,7 @@ import { MessageCircle, Send } from 'lucide-react';
 import { type ComponentType, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { LandingPage } from './components/LandingPage';
 import type { AppView } from './components/Navbar';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import type { PsikotesModule } from './components/PsikotesHub';
 import { EXAM_PACKAGES } from './data/examCatalog';
 import {
@@ -806,6 +807,8 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      <OfflineIndicator />
     </>
   );
 }

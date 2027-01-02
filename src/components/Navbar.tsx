@@ -1,5 +1,6 @@
 import { Award, BookOpen, Compass, History, KeyRound, Menu, Shield, X } from 'lucide-react';
 import { useState } from 'react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppView =
   | 'skd_select'
@@ -84,6 +85,9 @@ export function Navbar({
 
           {/* Zone 3: 1 primary action */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="hidden sm:inline-flex">
+              <PWAInstallButton />
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -137,6 +141,9 @@ export function Navbar({
             >
               Kembali ke Halaman Depan
             </button>
+            <div className="pt-1.5">
+              <PWAInstallButton variant="drawer" />
+            </div>
           </nav>
         )}
       </header>
