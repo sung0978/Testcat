@@ -118,10 +118,27 @@ function viewForTrack(track: ExamTrack): AppView {
   return 'skd_select';
 }
 
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+      params.get('mode') === 'pwa'
+    );
+  } catch {
+    return false;
+  }
+}
+
 function parseHashRoute(): { surface: AppSurface; view?: AppView; track?: ExamTrack } {
   if (typeof window === 'undefined') return { surface: 'landing' };
   const hash = window.location.hash.toLowerCase();
   if (!hash.startsWith('#/app')) {
+    if (isStandalonePwa()) {
+      return { surface: 'app', view: 'skd_select', track: 'cpns' };
+    }
     return { surface: 'landing' };
   }
   if (hash.includes('/polri')) return { surface: 'app', view: 'polri_select', track: 'polri' };
@@ -161,6 +178,7 @@ function formatGoogleAuthError(err: unknown): string {
 
 export default function App() {
   const initialRoute = parseHashRoute();
+  const [isPwaMode, setIsPwaMode] = useState<boolean>(() => isStandalonePwa());
 
   const [surface, setSurface] = useState<AppSurface>(initialRoute.surface);
   const [activeView, setActiveView] = useState<AppView>(initialRoute.view ?? 'skd_select');
@@ -351,6 +369,24 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(display-mode: standalone)');
+    const syncStandalone = () => {
+      const standalone = isStandalonePwa();
+      setIsPwaMode(standalone);
+      if (standalone) {
+        setSurface('app');
+        if (!window.location.hash.toLowerCase().startsWith('#/app')) {
+          window.history.replaceState(null, '', '#/app/cpns');
+        }
+      }
+    };
+    syncStandalone();
+    mq.addEventListener?.('change', syncStandalone);
+    return () => mq.removeEventListener?.('change', syncStandalone);
+  }, []);
+
   const handleSignOut = useCallback(async () => {
     try {
       const { signOutGoogle } = await import('./services/licenseService');
@@ -361,10 +397,16 @@ export default function App() {
     setActiveSession(null);
     setReviewAttempt(null);
     setWorkspaceNotice(null);
-    setSurface('landing');
-    syncHash('landing', 'skd_select');
+    if (isPwaMode) {
+      setSurface('app');
+      setActiveView('skd_select');
+      syncHash('app', 'skd_select');
+    } else {
+      setSurface('landing');
+      syncHash('landing', 'skd_select');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [syncHash]);
+  }, [isPwaMode, syncHash]);
 
   const enterAppWorkspace = useCallback(
     (targetTrack?: ExamTrack) => {
@@ -388,10 +430,17 @@ export default function App() {
   }, [syncHash]);
 
   const goToLandingPage = useCallback(() => {
+    if (isPwaMode) {
+      setSurface('app');
+      setActiveView('skd_select');
+      syncHash('app', 'skd_select');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setSurface('landing');
     syncHash('landing', activeView);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [activeView, syncHash]);
+  }, [activeView, isPwaMode, syncHash]);
 
   const startExamPackage = useCallback(
     (packageId: ExamPackageId, mode: ExamMode) => {
@@ -599,13 +648,15 @@ export default function App() {
               >
                 Win <span className="text-[#F2C363]">Seleksi</span>
               </button>
-              <button
-                type="button"
-                onClick={goToLandingPage}
-                className="min-h-[38px] px-4 py-1.5 text-xs sm:text-sm font-semibold text-[#241811] bg-[#E0A73A] hover:bg-[#EBB64E] rounded-lg whitespace-nowrap shrink-0"
-              >
-                Halaman Depan
-              </button>
+              {!isPwaMode && (
+                <button
+                  type="button"
+                  onClick={goToLandingPage}
+                  className="min-h-[38px] px-4 py-1.5 text-xs sm:text-sm font-semibold text-[#241811] bg-[#E0A73A] hover:bg-[#EBB64E] rounded-lg whitespace-nowrap shrink-0"
+                >
+                  Halaman Depan
+                </button>
+              )}
             </div>
           </header>
 
@@ -615,6 +666,7 @@ export default function App() {
                 authReady={authReady}
                 onGoogleSignIn={handleGoogleSignIn}
                 onBackToLanding={goToLandingPage}
+                showBackToLanding={!isPwaMode}
                 errorMessage={authError}
               />
             </Suspense>
@@ -629,6 +681,7 @@ export default function App() {
               onNavigate={handleNavigate}
               onQuickStartCat={handleQuickStartCat}
               onGoToLanding={goToLandingPage}
+              showBackToLanding={!isPwaMode}
               isExamActive={Boolean(activeSession)}
             />
           </Suspense>
@@ -669,6 +722,7 @@ export default function App() {
                   onOpenAdminPanel={enterAdminConsole}
                   onSignOut={handleSignOut}
                   onBackToLanding={goToLandingPage}
+                  showBackToLanding={!isPwaMode}
                 />
               )}
 
@@ -774,13 +828,15 @@ export default function App() {
                     </>
                   );
                 })()}
-                <button
-                  type="button"
-                  onClick={goToLandingPage}
-                  className="font-semibold text-[#9A6408] hover:underline px-1"
-                >
-                  Lihat Halaman Utama &amp; Info Paket
-                </button>
+                {!isPwaMode && (
+                  <button
+                    type="button"
+                    onClick={goToLandingPage}
+                    className="font-semibold text-[#9A6408] hover:underline px-1"
+                  >
+                    Lihat Halaman Utama &amp; Info Paket
+                  </button>
+                )}
               </div>
             </div>
           </footer>

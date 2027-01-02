@@ -36,6 +36,7 @@ interface WorkspaceDashboardProps {
   onOpenAdminPanel: () => void;
   onSignOut: () => void;
   onBackToLanding: () => void;
+  showBackToLanding?: boolean;
 }
 
 export function WorkspaceDashboard({
@@ -56,6 +57,7 @@ export function WorkspaceDashboard({
   onOpenAdminPanel,
   onSignOut,
   onBackToLanding,
+  showBackToLanding = true,
 }: WorkspaceDashboardProps) {
   const lastAttempt = recentAttempts[0];
   const visiblePackages = EXAM_PACKAGES.filter((pkg) => pkg.track === activeTrack);
@@ -140,14 +142,16 @@ export function WorkspaceDashboard({
               Riwayat
             </button>
           )}
-          <button
-            type="button"
-            onClick={onBackToLanding}
-            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#55463B] hover:text-[#241811] bg-[#FAF8F4] hover:bg-[#EFEAE0] border border-[#DDD5C7] rounded-lg transition-colors whitespace-nowrap"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Halaman Depan</span>
-          </button>
+          {showBackToLanding && (
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#55463B] hover:text-[#241811] bg-[#FAF8F4] hover:bg-[#EFEAE0] border border-[#DDD5C7] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Halaman Depan</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onSignOut}

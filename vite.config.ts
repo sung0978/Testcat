@@ -24,7 +24,7 @@ export default defineConfig(() => {
           background_color: '#3A261B',
           display: 'standalone',
           orientation: 'any',
-          start_url: '/',
+          start_url: '/?mode=pwa#/app',
           scope: '/',
           icons: [
             {

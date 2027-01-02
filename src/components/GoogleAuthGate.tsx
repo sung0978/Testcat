@@ -5,6 +5,7 @@ interface GoogleAuthGateProps {
   authReady: boolean;
   onGoogleSignIn: () => Promise<void>;
   onBackToLanding: () => void;
+  showBackToLanding?: boolean;
   errorMessage: string | null;
 }
 
@@ -12,6 +13,7 @@ export function GoogleAuthGate({
   authReady,
   onGoogleSignIn,
   onBackToLanding,
+  showBackToLanding = true,
   errorMessage,
 }: GoogleAuthGateProps) {
   const [signingIn, setSigningIn] = useState(false);
@@ -53,14 +55,16 @@ export function GoogleAuthGate({
               <strong>Paket Berbayar 1 Tahun (Rp67.000)</strong> di seluruh perangkat.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onBackToLanding}
-            className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#F2C363] bg-[#241811] hover:bg-[#2F1F16] border border-[#5B3E2E] rounded-xl whitespace-nowrap shrink-0 self-start"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Halaman Depan</span>
-          </button>
+          {showBackToLanding && (
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#F2C363] bg-[#241811] hover:bg-[#2F1F16] border border-[#5B3E2E] rounded-xl whitespace-nowrap shrink-0 self-start"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Halaman Depan</span>
+            </button>
+          )}
         </div>
 
         <div className="p-6 sm:p-8 space-y-6">

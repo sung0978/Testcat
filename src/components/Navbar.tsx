@@ -18,6 +18,7 @@ interface NavbarProps {
   onNavigate: (view: AppView) => void;
   onQuickStartCat: () => void;
   onGoToLanding: () => void;
+  showBackToLanding?: boolean;
   isExamActive: boolean;
 }
 
@@ -27,6 +28,7 @@ export function Navbar({
   onNavigate,
   onQuickStartCat,
   onGoToLanding,
+  showBackToLanding = true,
   isExamActive,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -131,16 +133,18 @@ export function Navbar({
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onGoToLanding();
-              }}
-              className="block w-full text-left px-3.5 py-2.5 min-h-[44px] rounded-lg text-sm font-medium text-[#F2C363] border-t border-[#533829] mt-1 pt-2.5 hover:bg-[#432C20]"
-            >
-              Kembali ke Halaman Depan
-            </button>
+            {showBackToLanding && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onGoToLanding();
+                }}
+                className="block w-full text-left px-3.5 py-2.5 min-h-[44px] rounded-lg text-sm font-medium text-[#F2C363] border-t border-[#533829] mt-1 pt-2.5 hover:bg-[#432C20]"
+              >
+                Kembali ke Halaman Depan
+              </button>
+            )}
             <div className="pt-1.5">
               <PWAInstallButton variant="drawer" />
             </div>
